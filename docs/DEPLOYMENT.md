@@ -28,7 +28,7 @@ The worker is intentionally not published to the host. Keep it on a private netw
 - Replace the JSON project store with a database before running multiple app instances.
 - Replace the in-memory render queue with a durable queue and worker coordination.
 - Configure render output and soundtrack retention/deletion.
-- Add user authentication and authorization before exposing project APIs to multiple users.
+- Add user authentication and per-project authorization before exposing project APIs to the public internet; current project/render APIs are not end-user authenticated.\n- Use the atomic local JSON store only for a single persistent host; migrate to a transactional database before horizontal scaling.
 - Review stock footage licenses and attribution requirements.
 - Monitor CPU, memory, disk usage, render failures, and queue depth.
 - Enable GitHub rulesets, Dependabot alerts, secret scanning, and CodeQL.

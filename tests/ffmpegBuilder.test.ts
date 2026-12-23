@@ -1,0 +1,1 @@
+import {it,expect} from "vitest";import {buildCaptionFilter} from "../src/lib/ffmpegBuilder";it("escapes caption punctuation",()=>expect(buildCaptionFilter("A: B")).toContain("A\\: B"));

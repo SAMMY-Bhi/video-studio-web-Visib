@@ -1,0 +1,12 @@
+node_modules
+.next
+.git
+.github
+coverage
+.env
+.env.*
+!.env.example
+data
+render-output
+worker/render-output
+*.log

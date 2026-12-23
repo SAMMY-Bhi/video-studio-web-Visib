@@ -32,6 +32,7 @@ services:
       PORT: 8787
       FFMPEG_PATH: /usr/bin/ffmpeg
       RENDER_OUTPUT_DIR: /app/render-output
+      ENABLE_TEST_FIXTURES: ${ENABLE_TEST_FIXTURES:-false}
     volumes:
       - render-data:/app/render-output
     expose:

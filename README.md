@@ -1,6 +1,6 @@
 # ScriptCut Studio Pro
 
-A dark, desktop-first script-to-video editing workspace built with Next.js 15, React 19 and TypeScript. Paste narration, generate scene cards, find footage, preview clips, arrange a storyboard timeline, save projects and submit MP4 render jobs to a separate FFmpeg worker.
+A dark, desktop-first script-to-video editing workspace built with Next.js 15, React 19 and TypeScript. Paste narration, generate scene cards, find stock footage, preview clips, tune each scene's duration and visual look, add a soundtrack, save projects and submit MP4 render jobs to a separate FFmpeg worker.
 
 ## Run the web application
 
@@ -30,20 +30,23 @@ Open http://localhost:3000.
 
 Without provider keys the media adapter returns demo fallback results. Verify each provider's license and terms before publishing footage.
 
-## Features
+## Implemented editor features
 
 - Script composer, reading-speed control and Unicode-aware scene chunking.
-- Editable scene copy and visual queries; scene reorder and removal.
+- Editable scene narration and visual queries; scene reorder and removal.
+- Per-scene duration, visual grade (original, cinematic, noir, warm, cool, vibrant, vignette, film grain) and cut/fade transition controls.
 - 16:9, 9:16 and 1:1 project formats.
 - Pexels/Pixabay server-side stock search and batch keyword fetching.
-- Video preview, storyboard timeline, audio/caption/effect lanes and editor controls.
-- Project create/list/update/load/delete API routes.
-- JSON project download.
-- Authenticated render API proxy and a separate FFmpeg worker with queued jobs and MP4 output.
+- Video preview, storyboard timeline, audio/caption/effect lanes.
+- Upload an MP3, WAV, M4A, AAC or OGG soundtrack (up to 100 MB); the render worker mixes it under the video.
+- Scene narration is burned into the rendered video as captions.
+- Project create/list/update/load/delete APIs and JSON project download.
+- Authenticated render submission/status proxy and MP4 download.
 
 ## API
 
 - `POST /api/media/batch`: validated batch media search.
+- `POST /api/audio`: upload soundtrack to the render worker.
 - `GET /api/projects`: list saved projects.
 - `POST /api/projects`: create a project.
 - `PUT /api/projects`: update a project (include its id).
@@ -51,6 +54,7 @@ Without provider keys the media adapter returns demo fallback results. Verify ea
 - `DELETE /api/projects/:id`: delete a project.
 - `POST /api/render`: submit a render job.
 - `GET /api/render/:jobId`: query render status.
+- `GET /api/render/:jobId/download`: download the completed MP4.
 
 ## Start the FFmpeg worker
 
@@ -61,13 +65,17 @@ cd worker
 RENDER_WORKER_TOKEN="replace-with-a-long-random-secret" FFMPEG_PATH="ffmpeg" npm start
 ```
 
-Configure the web app with the same `RENDER_WORKER_TOKEN` and `RENDER_WORKER_URL=http://your-private-worker:8787`. Keep the worker on a private network. The worker downloads HTTPS media only from Pexels/Pixabay video hosts, normalizes assigned clips to the selected aspect ratio, concatenates them and encodes H.264 MP4.
+Configure the web app with the same `RENDER_WORKER_TOKEN` and `RENDER_WORKER_URL=http://your-private-worker:8787`. Keep the worker on a private network. The worker downloads HTTPS stock clips only from Pexels/Pixabay video hosts, normalizes them to the selected aspect ratio, burns scene narration captions, applies the selected basic visual grade and cut/fade-in/out treatment, optionally mixes the uploaded soundtrack, and encodes H.264/AAC MP4.
 
-**Current render scope:** first assigned footage clip per scene, video-only output. Captions, voiceover/music mixing, keyframed effects and transition rendering are not yet part of the worker pipeline. The queue and job metadata are in memory and reset when the worker restarts. Use a durable queue and object storage for multi-instance production deployments.
+## Known limitations before production
 
-## Project storage and deployment
-
-The JSON project store writes to `data/projects`. This is suitable for local development or a single persistent Node host, not shared serverless deployments. Replace it with PostgreSQL/object storage before scaling to multiple instances. Never expose provider API keys or the render-worker token to browser code.
+- The worker uses the first selected stock clip for each scene. It currently skips scenes without assigned footage.
+- Scene text is burned as a single static caption per scene; animated subtitles, word-level karaoke and caption layout editing are not implemented.
+- Transition support is currently hard cut or short fade-in/fade-out; advanced crossfades, motion transitions, keyframes, overlays and color grading controls remain future work.
+- The uploaded soundtrack is mixed as one music/voiceover bed; multi-track audio editing, fades, ducking and waveform trimming are not implemented.
+- Render jobs and the queue are held in memory and reset when the worker restarts. Outputs/audio are stored on local disk. Use a durable queue and object storage for multi-instance production.
+- The JSON project store writes to `data/projects`. It is suitable for local development or a single persistent Node host, not shared serverless deployments. Replace it with a database/object storage before scaling.
+- Never expose provider API keys or the render-worker token to browser code.
 
 ## Quality checks
 

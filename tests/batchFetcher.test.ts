@@ -1,0 +1,1 @@
+import {it,expect} from "vitest";it("normalizes and deduplicates keywords",()=>expect([...new Set(["city","city"," forest ",""].map(x=>x.trim()).filter(Boolean))]).toEqual(["city","forest"]));

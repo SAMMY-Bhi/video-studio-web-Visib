@@ -3,7 +3,7 @@ import path from "node:path";
 import {randomUUID} from "node:crypto";
 import {z} from "zod";
 import {OrientationSchema,ScriptSegmentSchema,ClipCandidateSchema} from "./types";
-const ProjectSchema=z.object({id:z.string().uuid().optional(),name:z.string().min(1).max(120),script:z.string().max(50000),wpm:z.number().int().min(60).max(300),orientation:OrientationSchema,segments:z.array(ScriptSegmentSchema).max(300),clips:z.record(z.array(ClipCandidateSchema)).default({})});
+const ProjectSchema=z.object({id:z.string().uuid().optional(),name:z.string().min(1).max(120),script:z.string().max(50000),wpm:z.number().int().min(60).max(300),orientation:OrientationSchema,segments:z.array(ScriptSegmentSchema).max(300),clips:z.record(z.array(ClipCandidateSchema)).default({}),audioId:z.string().uuid().optional()});
 export type StoredProject=z.infer<typeof ProjectSchema>&{id:string;updatedAt:string};
 const root=path.join(process.cwd(),"data","projects");
 async function ensure(){await mkdir(root,{recursive:true})}

@@ -87,3 +87,30 @@ npm run build
 ```
 
 CI runs these checks on pushes and pull requests. Review the workflow result for the target commit before considering a deployment verified.
+
+
+## Docker deployment
+
+Requirements: Docker Engine and the Docker Compose plugin.
+
+```bash
+cp .env.example .env
+# Edit .env and set a long random RENDER_WORKER_TOKEN.
+docker compose up --build -d
+docker compose ps
+```
+
+Open http://localhost:3000. The web application is published on port 3000; the FFmpeg worker stays on the private Compose network. Project JSON and render output are stored in named Docker volumes. To inspect service logs, run `docker compose logs -f app worker`. To stop services, run `docker compose down`; use `docker compose down -v` only when you intentionally want to delete the persisted project and render volumes.
+
+The worker container installs FFmpeg. For a manual non-Docker worker setup, install FFmpeg on the host and follow `worker/README.md`.
+
+## Repository standards
+
+- Node.js version is declared in `.nvmrc` and `package.json`.
+- `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, and `SUPPORT.md` define project contribution and reporting practices.
+- GitHub issue forms and a pull request template are provided under `.github/`.
+- Dependabot checks npm dependencies and GitHub Actions weekly.
+- CodeQL performs scheduled JavaScript/TypeScript security analysis.
+- Recommended branch protection and ruleset settings are documented in `docs/GITHUB_RULES.md`. These settings must still be activated by a repository administrator in GitHub Settings.
+- The combined local quality command is `npm run check`.
+

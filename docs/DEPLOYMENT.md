@@ -1,0 +1,41 @@
+# Deployment guide
+
+## Local development
+
+1. Install Node.js 22.
+2. Copy `.env.example` to `.env.local`.
+3. Run `npm install` and `npm run dev`.
+4. Start the FFmpeg worker separately; see [worker/README.md](../worker/README.md).
+
+## Docker Compose
+
+1. Install Docker Engine and Docker Compose.
+2. Copy `.env.example` to `.env`.
+3. Replace `RENDER_WORKER_TOKEN` with a long random value.
+4. Optionally set Pexels and Pixabay API keys.
+5. Run `docker compose up --build -d`.
+6. Confirm `docker compose ps` reports both services healthy.
+7. Open the web app on port 3000.
+
+The worker is intentionally not published to the host. Keep it on a private network.
+
+## Production checklist
+
+- Serve the web application over HTTPS behind a reverse proxy.
+- Use a unique high-entropy render-worker token and rotate it periodically.
+- Set provider API keys only as server environment secrets.
+- Configure persistent encrypted storage and backups.
+- Replace the JSON project store with a database before running multiple app instances.
+- Replace the in-memory render queue with a durable queue and worker coordination.
+- Configure render output and soundtrack retention/deletion.
+- Add user authentication and authorization before exposing project APIs to multiple users.
+- Review stock footage licenses and attribution requirements.
+- Monitor CPU, memory, disk usage, render failures, and queue depth.
+- Enable GitHub rulesets, Dependabot alerts, secret scanning, and CodeQL.
+
+## Health checks
+
+- Web app: `GET /api/health`.
+- Render worker: `GET /health` (internal network).
+
+The worker health endpoint is intentionally unauthenticated for container health checks and reveals only service liveness.

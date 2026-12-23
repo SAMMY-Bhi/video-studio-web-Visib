@@ -19,7 +19,7 @@ export default function Home(){
  const [selected,setSelected]=useState(0),[playing,setPlaying]=useState(false),[currentTime,setCurrentTime]=useState(12),[loading,setLoading]=useState(false);
  const [keywords,setKeywords]=useState("nature, travel, mountains, ocean, city"),[notice,setNotice]=useState("All changes are local until you save the project.");
  const [projectId,setProjectId]=useState(""),[projectName,setProjectName]=useState("Untitled nature film"),[projects,setProjects]=useState<Project[]>([]);
- const [tab,setTab]=useState<"Media"|"Filters"|"Elements">("Media"),[activeTool,setActiveTool]=useState("Select"),[renderStatus,setRenderStatus]=useState("Idle"),[renderProgress,setRenderProgress]=useState(0);
+ const [tab,setTab]=useState<"Media"|"Filters"|"Elements">("Media"),[activeTool,setActiveTool]=useState("Select"),[renderStatus,setRenderStatus]=useState("Idle"),[renderProgress,setRenderProgress]=useState(0),[renderJobId,setRenderJobId]=useState("");
  const videoRef=useRef<HTMLVideoElement>(null);
  const active=segments[selected],activeClips=active?(clips[active.id]??[]):[];
  const total=useMemo(()=>segments.reduce((n,s)=>n+s.durationSec,0),[segments]);

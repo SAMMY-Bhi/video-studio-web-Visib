@@ -1,52 +1,9 @@
-import { describe, expect, it } from "vitest";
-import { deleteProject, getProject, saveProject } from "../src/lib/projectStore";
-
-describe("projectStore", () => {
-  it("creates, reads, and deletes a validated project", async () => {
-    const project = await saveProject({
-      name: "Store test",
-      script: "A small test scene.",
-      wpm: 150,
-      orientation: "16:9",
-      segments: [{
-        id: "scene-store-test",
-        text: "A small test scene.",
-        visualQuery: "quiet landscape",
-        backupQueries: ["quiet landscape", "wide nature scene"],
-        durationSec: 5,
-      }],
-    });
-
-    expect(project.id).toMatch(/^[0-9a-f-]{36}$/i);
-    await expect(getProject(project.id)).resolves.toMatchObject({
-      id: project.id,
-      name: "Store test",
-      orientation: "16:9",
-    });
-    expect(await deleteProject(project.id)).toBe(true);
-    await expect(getProject(project.id)).resolves.toBeNull();
-  });
-
-  it("rejects malformed project IDs and ignores invalid lookup IDs", async () => {
-    await expect(saveProject({
-      id: "../../outside",
-      name: "Unsafe ID",
-      script: "",
-      wpm: 150,
-      orientation: "16:9",
-      segments: [],
-    })).rejects.toThrow("Invalid project data");
-    await expect(getProject("../../outside")).resolves.toBeNull();
-    expect(await deleteProject("../../outside")).toBe(false);
-  });
-
-  it("rejects invalid project settings", async () => {
-    await expect(saveProject({
-      name: "Invalid",
-      script: "",
-      wpm: 10,
-      orientation: "wide",
-      segments: [],
-    })).rejects.toThrow("Invalid project data");
-  });
+import {describe,expect,it} from "vitest";
+import {deleteProject,getProject,saveProject,listProjects} from "../src/lib/projectStore";
+const owner="test-user-a",other="test-user-b";
+const valid={name:"Store test",script:"A small test scene.",wpm:150,orientation:"16:9" as const,segments:[{id:"scene-store-test",text:"A small test scene.",visualQuery:"quiet landscape",backupQueries:["quiet landscape","wide nature scene"],durationSec:5}]};
+describe("projectStore ownership",()=>{
+ it("creates, reads and deletes only for its owner",async()=>{const project=await saveProject(valid,owner);expect(project.id).toMatch(/^[0-9a-f-]{36}$/i);await expect(getProject(project.id,owner)).resolves.toMatchObject({id:project.id,userId:owner,name:"Store test"});await expect(getProject(project.id,other)).resolves.toBeNull();expect(await listProjects(owner)).toEqual(expect.arrayContaining([expect.objectContaining({id:project.id})]));expect(await deleteProject(project.id,other)).toBe(false);expect(await deleteProject(project.id,owner)).toBe(true);await expect(getProject(project.id,owner)).resolves.toBeNull()});
+ it("prevents one account from overwriting another account's project",async()=>{const project=await saveProject(valid,owner);await expect(saveProject({...valid,id:project.id,name:"Hijacked"},other)).rejects.toThrow("Project not found");await expect(getProject(project.id,owner)).resolves.toMatchObject({name:"Store test"})});
+ it("rejects malformed IDs and invalid settings",async()=>{await expect(saveProject({...valid,id:"../../outside"},owner)).rejects.toThrow("Invalid project data");await expect(getProject("../../outside",owner)).resolves.toBeNull();expect(await deleteProject("../../outside",owner)).toBe(false);await expect(saveProject({...valid,script:"",wpm:10},owner)).rejects.toThrow("Invalid project data")});
 });

@@ -6,7 +6,7 @@ ENV FFMPEG_PATH=/usr/bin/ffmpeg
 ENV RENDER_OUTPUT_DIR=/app/render-output
 
 RUN apt-get update \
-  && apt-get install -y --no-install-recommends ffmpeg ca-certificates \
+  && apt-get install -y --no-install-recommends ffmpeg ca-certificates fonts-dejavu-core \
   && rm -rf /var/lib/apt/lists/* \
   && mkdir -p /app/render-output \
   && chown -R node:node /app

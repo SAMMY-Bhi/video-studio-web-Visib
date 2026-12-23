@@ -37,7 +37,7 @@ Without provider keys the media adapter returns demo fallback results. Verify ea
 - Per-scene duration, visual grade (original, cinematic, noir, warm, cool, vibrant, vignette, film grain) and cut/fade transition controls.
 - 16:9, 9:16 and 1:1 project formats.
 - Pexels/Pixabay server-side stock search and batch keyword fetching.
-- Video preview, storyboard timeline, functional scene split/delete/duplicate controls, audio/caption/effect lanes.
+- Video preview, storyboard timeline, functional scene split/delete/duplicate controls and drag-and-drop scene reordering, audio/caption/effect lanes.
 - Upload an MP3, WAV, M4A, AAC or OGG soundtrack (up to 100 MB); the render worker mixes it under the video.
 - Scene narration is burned into the rendered video as captions.
 - Project create/list/update/load/delete APIs and JSON project download.

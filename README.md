@@ -74,7 +74,7 @@ Configure the web app with the same `RENDER_WORKER_TOKEN` and `RENDER_WORKER_URL
 - Transition support is currently hard cut or short fade-in/fade-out; advanced crossfades, motion transitions, keyframes, overlays and color grading controls remain future work.
 - The uploaded soundtrack is mixed as one music/voiceover bed; multi-track audio editing, fades, ducking and waveform trimming are not implemented.
 - Render jobs and the queue are held in memory and reset when the worker restarts. Outputs/audio are stored on local disk. Use a durable queue and object storage for multi-instance production.
-- The JSON project store writes to `data/projects`. It is suitable for local development or a single persistent Node host, not shared serverless deployments. Replace it with a database/object storage before scaling.
+- The JSON project store writes atomically to `data/projects` (or `PROJECTS_DIR`) with restrictive local file permissions and validates stored records on read. It is suitable only for local development or a single persistent Node host, not shared serverless deployments. Replace it with a database/object storage before scaling.\n- **Security warning:** project and render API routes do not yet provide end-user authentication or per-user authorization. Do not expose this app to the public internet or use it for private multi-user projects until an authentication/authorization layer is added.
 - Never expose provider API keys or the render-worker token to browser code.
 
 ## Quality checks

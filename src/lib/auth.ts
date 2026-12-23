@@ -1,9 +1,8 @@
 import {createHmac,randomBytes,scrypt as scryptCallback,timingSafeEqual} from "node:crypto";
-import {promisify} from "node:util";
 import {mkdir,readFile,writeFile,rename,unlink} from "node:fs/promises";
 import path from "node:path";
 import type {NextResponse} from "next/server";
-const scrypt=promisify(scryptCallback);
+const scrypt=(password:string,salt:Buffer,length:number)=>new Promise<Buffer>((resolve,reject)=>scryptCallback(password,salt,length,(error,key)=>error?reject(error):resolve(key as Buffer)));
 export type User={id:string;email:string;passwordHash:string;createdAt:string};
 export type PublicUser={id:string;email:string;createdAt:string};
 const COOKIE="scriptcut_session",SESSION_SECONDS=60*60*24*7;
@@ -25,7 +24,7 @@ export async function getUserFromToken(token:string|undefined):Promise<PublicUse
  const a=Buffer.from(signature),b=Buffer.from(expected);if(a.length!==b.length||!timingSafeEqual(a,b))return null;
  try{const data=JSON.parse(Buffer.from(payload,"base64url").toString("utf8"));if(typeof data.sub!=="string"||!Number.isInteger(data.exp)||data.exp<=Date.now()/1000)return null;const user=(await readUsers()).find(x=>x.id===data.sub);return user?publicUser(user):null}catch{return null}
 }
-export async function getCurrentUser(request:Request){const raw=request.headers.get("cookie")||"";const token=raw.split(";").map(x=>x.trim()).find(x=>x.startsWith(COOKIE+"="))?.slice(COOKIE.length+1);return getUserFromToken(token?decodeURIComponent(token):undefined)}
+export async function getCurrentUser(request:Request){const raw=request.headers.get("cookie")||"";const token=raw.split(";").map(x=>x.trim()).find(x=>x.startsWith(COOKIE+"="))?.slice(COOKIE.length+1);return getUserFromToken(token)}
 export function attachSession(response:NextResponse,userId:string){response.cookies.set(COOKIE,createSessionToken(userId),{httpOnly:true,secure:process.env.NODE_ENV==="production",sameSite:"lax",path:"/",maxAge:SESSION_SECONDS});return response}
 export function clearSession(response:NextResponse){response.cookies.set(COOKIE,"",{httpOnly:true,secure:process.env.NODE_ENV==="production",sameSite:"lax",path:"/",maxAge:0});return response}
 export function isSameOrigin(request:Request){const origin=request.headers.get("origin");if(!origin)return false;const host=request.headers.get("x-forwarded-host")||request.headers.get("host");const proto=(request.headers.get("x-forwarded-proto")||new URL(request.url).protocol.replace(":","")).split(",")[0].trim();if(!host)return origin===new URL(request.url).origin;return origin===proto+"://"+host.split(",")[0].trim()}

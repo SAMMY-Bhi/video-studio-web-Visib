@@ -27,6 +27,19 @@ describe("projectStore", () => {
     await expect(getProject(project.id)).resolves.toBeNull();
   });
 
+  it("rejects malformed project IDs and ignores invalid lookup IDs", async () => {
+    await expect(saveProject({
+      id: "../../outside",
+      name: "Unsafe ID",
+      script: "",
+      wpm: 150,
+      orientation: "16:9",
+      segments: [],
+    })).rejects.toThrow("Invalid project data");
+    await expect(getProject("../../outside")).resolves.toBeNull();
+    expect(await deleteProject("../../outside")).toBe(false);
+  });
+
   it("rejects invalid project settings", async () => {
     await expect(saveProject({
       name: "Invalid",

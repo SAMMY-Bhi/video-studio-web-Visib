@@ -27,6 +27,7 @@ jobs:
         run: |
           cp .env.example .env
           sed -i 's|replace-with-a-long-random-secret|ci-smoke-test-token-123456789|g' .env
+          sed -i 's|replace-with-at-least-32-random-characters-before-starting|ci-auth-secret-at-least-32-characters-long|g' .env
           echo 'ENABLE_TEST_FIXTURES=true' >> .env
 
       - name: Build application and FFmpeg worker images
@@ -81,19 +82,31 @@ jobs:
           NODE
           docker compose exec -T worker ffmpeg -version
 
-      - name: Verify web-to-worker render proxy configuration
+      - name: Create CI account and verify authenticated render proxy
         run: |
-          docker compose exec -T app node --input-type=module <<'NODE'
-          const response = await fetch("http://127.0.0.1:3000/api/render", {
+          node --input-type=module <<'NODE'
+          import { appendFileSync } from "node:fs";
+          const base = "http://127.0.0.1:3000";
+          const response = await fetch(base + "/api/auth/register", {
             method: "POST",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({ project: { segments: [] } }),
+            headers: { "content-type": "application/json", origin: base },
+            body: JSON.stringify({ email: "ci-smoke@example.test", password: "ci-smoke-password-long-enough-123" }),
           });
           const body = await response.json();
-          if (response.status !== 202 || !body.job?.id) {
-            throw new Error("Render proxy did not submit a job: " + response.status + " " + JSON.stringify(body));
+          if (response.status !== 201 || !body.user?.id) throw new Error("CI account registration failed: " + JSON.stringify(body));
+          const cookie = response.headers.get("set-cookie")?.split(";")[0];
+          if (!cookie) throw new Error("Authentication session cookie was not issued");
+          appendFileSync(process.env.GITHUB_ENV, "AUTH_COOKIE=" + cookie + "\\n");
+          const render = await fetch(base + "/api/render", {
+            method: "POST",
+            headers: { "content-type": "application/json", origin: base, cookie },
+            body: JSON.stringify({ project: { segments: [] } }),
+          });
+          const renderBody = await render.json();
+          if (render.status !== 202 || !renderBody.job?.id) {
+            throw new Error("Authenticated render proxy failed: " + render.status + " " + JSON.stringify(renderBody));
           }
-          console.log("Web render proxy successfully submitted a job to the private worker.");
+          console.log("Account registration, signed session cookie and authenticated web-to-worker proxy verified.");
           NODE
 
       - name: Run complete MP4 render through web API
@@ -103,7 +116,7 @@ jobs:
           const base = "http://127.0.0.1:3000";
           const started = await fetch(base + "/api/render", {
             method: "POST",
-            headers: { "content-type": "application/json" },
+            headers: { "content-type": "application/json", origin: base, cookie: process.env.AUTH_COOKIE },
             body: JSON.stringify({ project: { segments: [] }, testFixture: true }),
           });
           const startBody = await started.json();
@@ -114,7 +127,7 @@ jobs:
           let completed = false;
           for (let attempt = 0; attempt < 90; attempt++) {
             await new Promise(resolve => setTimeout(resolve, 1000));
-            const response = await fetch(base + "/api/render/" + id, { cache: "no-store" });
+            const response = await fetch(base + "/api/render/" + id, { cache: "no-store", headers: { cookie: process.env.AUTH_COOKIE } });
             const payload = await response.json();
             if (!response.ok) throw new Error("Render status proxy failed: " + response.status);
             const job = payload.job ?? payload;
@@ -122,7 +135,7 @@ jobs:
             if (job.status === "completed") { completed = true; break; }
           }
           if (!completed) throw new Error("Render did not complete within 90 seconds");
-          const download = await fetch(base + "/api/render/" + id + "/download");
+          const download = await fetch(base + "/api/render/" + id + "/download", { headers: { cookie: process.env.AUTH_COOKIE } });
           if (!download.ok) throw new Error("MP4 download proxy failed: " + download.status);
           if (!download.headers.get("content-type")?.includes("video/mp4")) {
             throw new Error("Download proxy returned an unexpected content type");

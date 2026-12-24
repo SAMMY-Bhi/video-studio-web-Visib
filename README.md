@@ -12,13 +12,13 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Open http://localhost:3000.
+Set a unique `AUTH_SECRET` of at least 32 random bytes in `.env.local`, then open http://localhost:3000 and create an account.
 
 ## Environment
 
 | Variable | Purpose |
 |---|---|
-| PEXELS_API_KEY | Optional server-side Pexels video search key |
+| AUTH_SECRET | Required 32+ byte secret for signed sessions |\n| USERS_DIR | Optional local account store path (default `data/users`) |\n| PEXELS_API_KEY | Optional server-side Pexels video search key |
 | PIXABAY_API_KEY | Optional server-side Pixabay video search key |
 | MEDIA_REQUEST_TIMEOUT_MS | Provider request timeout |
 | MEDIA_CACHE_TTL_SECONDS | Provider cache policy |
@@ -40,7 +40,7 @@ Without provider keys the media adapter returns demo fallback results. Verify ea
 - Video preview, storyboard timeline, functional scene split/delete/duplicate controls and drag-and-drop scene reordering, audio/caption/effect lanes.
 - Upload an MP3, WAV, M4A, AAC or OGG soundtrack (up to 100 MB); the render worker mixes it under the video.
 - Scene narration is burned into the rendered video as captions.
-- Project create/list/update/load/delete APIs and JSON project download.
+- Account registration/sign-in/sign-out with scrypt password hashing and signed HttpOnly sessions.\n- Per-account project, audio resource, and render job ownership checks on private APIs.\n- Project create/list/update/load/delete APIs and JSON project download.
 - Authenticated render submission/status proxy and MP4 download.
 
 ## API
@@ -95,7 +95,7 @@ Requirements: Docker Engine and the Docker Compose plugin.
 
 ```bash
 cp .env.example .env
-# Edit .env and set a long random RENDER_WORKER_TOKEN.
+# Edit .env and set unique AUTH_SECRET (32+ random bytes) and RENDER_WORKER_TOKEN values.
 docker compose up --build -d
 docker compose ps
 ```

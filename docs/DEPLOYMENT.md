@@ -25,8 +25,8 @@ The worker is intentionally not published to the host. Keep it on a private netw
 - Use a unique high-entropy render-worker token and rotate it periodically.
 - Set provider API keys only as server environment secrets.
 - Configure persistent encrypted storage and backups.
-- Replace the JSON project store with a database before running multiple app instances.
-- Replace the in-memory render queue with a durable queue and worker coordination.
+- Set a unique PostgreSQL password and DATABASE_URL. PostgreSQL persists accounts, projects and resource ownership; do not use the JSON fallback for multi-instance production.
+- Redis is provisioned by Compose, but the worker still uses its current in-memory queue; complete BullMQ integration before treating render jobs as restart-safe.
 - Configure render output and soundtrack retention/deletion.
 - Add user authentication and per-project authorization before exposing project APIs to the public internet; current project/render APIs are not end-user authenticated.\n- Use the atomic local JSON store only for a single persistent host; migrate to a transactional database before horizontal scaling.
 - Review stock footage licenses and attribution requirements.
@@ -42,4 +42,4 @@ The worker health endpoint is intentionally unauthenticated for container health
 
 ## Authentication configuration
 
-Set a unique `AUTH_SECRET` with at least 32 random bytes and a strong `RENDER_WORKER_TOKEN` in the server-side `.env` file. Never commit either secret. Account data is stored under `USERS_DIR` (default `data/users`); project/resource metadata is stored under `PROJECTS_DIR` (default `data/projects`). Back up both persistent directories. The current JSON stores and in-memory login limiter are single-host only. Email verification, account recovery, MFA and a durable shared render queue remain outstanding.
+Set a unique `AUTH_SECRET` with at least 32 random bytes and a strong `RENDER_WORKER_TOKEN` in the server-side `.env` file. Never commit either secret. Account data is stored under `USERS_DIR` (default `data/users`); project/resource metadata is stored under `PROJECTS_DIR` (default `data/projects`). Back up both persistent directories. PostgreSQL is used for accounts/projects/resource ownership when DATABASE_URL is configured. The in-memory login limiter remains single-process. Render jobs still use the worker's in-memory queue until BullMQ is integrated. Email verification, account recovery, MFA and a durable shared render queue remain outstanding.

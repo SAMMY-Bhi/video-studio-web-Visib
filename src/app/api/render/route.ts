@@ -3,7 +3,7 @@ import {z} from "zod";
 import {getCurrentUser,isSameOrigin} from "@/lib/auth";
 import {getProject} from "@/lib/projectStore";
 import {claimResource,ownsResource} from "@/lib/resourceOwnership";
-const RequestSchema=z.object({projectId:z.string().uuid().optional(),project:z.record(z.unknown()),testFixture:z.boolean().optional()});
+const RequestSchema=z.object({projectId:z.union([z.string().uuid(),z.literal("")]).optional(),project:z.record(z.unknown()),testFixture:z.boolean().optional()});
 export const runtime="nodejs";
 export async function POST(request:Request){
  const user=await getCurrentUser(request);if(!user)return NextResponse.json({error:"Sign in required"},{status:401});if(!isSameOrigin(request))return NextResponse.json({error:"Request origin is not allowed"},{status:403});

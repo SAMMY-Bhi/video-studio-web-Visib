@@ -39,3 +39,7 @@ The worker is intentionally not published to the host. Keep it on a private netw
 - Render worker: `GET /health` (internal network).
 
 The worker health endpoint is intentionally unauthenticated for container health checks and reveals only service liveness.
+
+## Authentication configuration
+
+Set a unique `AUTH_SECRET` with at least 32 random bytes and a strong `RENDER_WORKER_TOKEN` in the server-side `.env` file. Never commit either secret. Account data is stored under `USERS_DIR` (default `data/users`); project/resource metadata is stored under `PROJECTS_DIR` (default `data/projects`). Back up both persistent directories. The current JSON stores and in-memory login limiter are single-host only. Email verification, account recovery, MFA and a durable shared render queue remain outstanding.

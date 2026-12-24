@@ -12,12 +12,14 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Open http://localhost:3000.
+Set a unique `AUTH_SECRET` of at least 32 random bytes in `.env.local`, then open http://localhost:3000 and create an account.
 
 ## Environment
 
 | Variable | Purpose |
 |---|---|
+| AUTH_SECRET | Required 32+ byte secret for signed sessions |
+| USERS_DIR | Optional local account store path (default `data/users`) |
 | PEXELS_API_KEY | Optional server-side Pexels video search key |
 | PIXABAY_API_KEY | Optional server-side Pixabay video search key |
 | MEDIA_REQUEST_TIMEOUT_MS | Provider request timeout |
@@ -40,6 +42,8 @@ Without provider keys the media adapter returns demo fallback results. Verify ea
 - Video preview, storyboard timeline, functional scene split/delete/duplicate controls and drag-and-drop scene reordering, audio/caption/effect lanes.
 - Upload an MP3, WAV, M4A, AAC or OGG soundtrack (up to 100 MB); the render worker mixes it under the video.
 - Scene narration is burned into the rendered video as captions.
+- Account registration/sign-in/sign-out with scrypt password hashing and signed HttpOnly sessions.
+- Per-account project, audio resource, and render job ownership checks on private APIs.
 - Project create/list/update/load/delete APIs and JSON project download.
 - Authenticated render submission/status proxy and MP4 download.
 
@@ -74,7 +78,11 @@ Configure the web app with the same `RENDER_WORKER_TOKEN` and `RENDER_WORKER_URL
 - Transition support is currently hard cut or short fade-in/fade-out; advanced crossfades, motion transitions, keyframes, overlays and color grading controls remain future work.
 - The uploaded soundtrack is mixed as one music/voiceover bed; multi-track audio editing, fades, ducking and waveform trimming are not implemented.
 - Render jobs and the queue are held in memory and reset when the worker restarts. Outputs/audio are stored on local disk. Use a durable queue and object storage for multi-instance production.
-- The JSON project store writes atomically to `data/projects` (or `PROJECTS_DIR`) with restrictive local file permissions and validates stored records on read. It is suitable only for local development or a single persistent Node host, not shared serverless deployments. Replace it with a database/object storage before scaling.\n- **Security warning:** project and render API routes do not yet provide end-user authentication or per-user authorization. Do not expose this app to the public internet or use it for private multi-user projects until an authentication/authorization layer is added.
+- Account and project/resource metadata use local JSON files with atomic writes. This is single-host only; migrate to a transactional database and shared rate limiting before horizontal scaling.
+- Email verification, password reset/recovery, MFA and external identity providers are not implemented. The login limiter is in-memory and not distributed.
+- Render job metadata remains in worker memory and resets on worker restart; durable queue/job storage and object storage are still required for production.
+- Existing pre-auth project files have no owner and need an explicit, backed-up migration before they can be used by accounts.
+- Review [Security notes](docs/SECURITY.md) before any public deployment.
 - Never expose provider API keys or the render-worker token to browser code.
 
 ## Quality checks
@@ -95,7 +103,7 @@ Requirements: Docker Engine and the Docker Compose plugin.
 
 ```bash
 cp .env.example .env
-# Edit .env and set a long random RENDER_WORKER_TOKEN.
+# Edit .env and set unique AUTH_SECRET (32+ random bytes) and RENDER_WORKER_TOKEN values.
 docker compose up --build -d
 docker compose ps
 ```

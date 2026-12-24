@@ -78,7 +78,7 @@ Configure the web app with the same `RENDER_WORKER_TOKEN` and `RENDER_WORKER_URL
 - Transition support is currently hard cut or short fade-in/fade-out; advanced crossfades, motion transitions, keyframes, overlays and color grading controls remain future work.
 - The uploaded soundtrack is mixed as one music/voiceover bed; multi-track audio editing, fades, ducking and waveform trimming are not implemented.
 - Render jobs and the queue are held in memory and reset when the worker restarts. Outputs/audio are stored on local disk. Use a durable queue and object storage for multi-instance production.
-- - Account and project/resource metadata use local JSON files with atomic writes. This is single-host only; migrate to a transactional database and shared rate limiting before horizontal scaling.
+- Account and project/resource metadata use local JSON files with atomic writes. This is single-host only; migrate to a transactional database and shared rate limiting before horizontal scaling.
 - Email verification, password reset/recovery, MFA and external identity providers are not implemented. The login limiter is in-memory and not distributed.
 - Render job metadata remains in worker memory and resets on worker restart; durable queue/job storage and object storage are still required for production.
 - Existing pre-auth project files have no owner and need an explicit, backed-up migration before they can be used by accounts.

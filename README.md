@@ -110,7 +110,7 @@ docker compose up --build -d
 docker compose ps
 ```
 
-Open http://localhost:3000. The web application is published on port 3000; the FFmpeg worker, PostgreSQL and Redis services stay on the private Compose network. PostgreSQL, Redis, MinIO objects, project fallback data and render output use named Docker volumes. The MinIO console is published on port 9001 for local administration only. To inspect service logs, run `docker compose logs -f app worker`. To stop services, run `docker compose down`; use `docker compose down -v` only when you intentionally want to delete the persisted project and render volumes.
+Open http://localhost:3000. The web application is published on port 3000; the FFmpeg worker, PostgreSQL and Redis services stay on the private Compose network. PostgreSQL, Redis, Silo objects, project fallback data and render output use named Docker volumes. The Silo console is published on port 9001 for local administration only. To inspect service logs, run `docker compose logs -f app worker`. To stop services, run `docker compose down`; use `docker compose down -v` only when you intentionally want to delete the persisted project and render volumes.
 
 The worker container installs FFmpeg. For a manual non-Docker worker setup, install FFmpeg on the host and follow `worker/README.md`.
 

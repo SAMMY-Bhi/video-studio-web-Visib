@@ -14,7 +14,7 @@ export async function listProjects(userId:string):Promise<StoredProject[]>{await
 export async function getProject(id:string,userId:string):Promise<StoredProject|null>{if(!uuidPattern.test(id))return null;await ensure();try{const parsed=StoredProjectSchema.safeParse(JSON.parse(await readFile(projectPath(id),"utf8")));return parsed.success&&parsed.data.userId===userId?parsed.data:null}catch{return null}}
 export async function saveProject(input:unknown,userId:string):Promise<StoredProject>{
  const parsed=ProjectSchema.safeParse(input);if(!parsed.success)throw new Error("Invalid project data: "+parsed.error.issues[0]?.message);
- const id=parsed.data.id??randomUUID();if(parsed.data.id){const existing=await readExisting(id);if(existing&&existing.userId!==userId)throw new Error("Project not found")}
+ const id=parsed.data.id??randomUUID();if(parsed.data.id){const existing=await readExisting(id);const fileExists=await readFile(projectPath(id),"utf8").then(()=>true).catch(()=>false);if(fileExists&&(!existing||existing.userId!==userId))throw new Error("Project not found")}
  const project:StoredProject={...parsed.data,id,userId,updatedAt:new Date().toISOString()};await ensure();const destination=projectPath(id),temporary=path.join(root,"."+id+"."+randomUUID()+".tmp");
  try{await writeFile(temporary,JSON.stringify(project,null,2),{encoding:"utf8",mode:0o600,flag:"wx"});await rename(temporary,destination)}catch(error){await unlink(temporary).catch(()=>undefined);throw error}return project;
 }

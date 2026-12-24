@@ -26,7 +26,7 @@ The worker is intentionally not published to the host. Keep it on a private netw
 - Set provider API keys only as server environment secrets.
 - Configure persistent encrypted storage and backups.
 - Set a unique PostgreSQL password and DATABASE_URL. PostgreSQL persists accounts, projects and resource ownership; do not use the JSON fallback for multi-instance production.
-- Redis + BullMQ persist render jobs across worker restarts; MinIO provides the Compose S3-compatible bucket for audio and MP4 objects.
+- Redis + BullMQ persist render jobs across worker restarts; Silo provides the Compose S3-compatible bucket for audio and MP4 objects.
 - Configure render output and soundtrack retention/deletion.
 - Add user authentication and per-project authorization before exposing project APIs to the public internet; current project/render APIs are not end-user authenticated.\n- Use the atomic local JSON store only for a single persistent host; migrate to a transactional database before horizontal scaling.
 - Review stock footage licenses and attribution requirements.

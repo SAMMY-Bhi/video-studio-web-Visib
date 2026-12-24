@@ -96,7 +96,7 @@ jobs:
           if (response.status !== 201 || !body.user?.id) throw new Error("CI account registration failed: " + JSON.stringify(body));
           const cookie = response.headers.get("set-cookie")?.split(";")[0];
           if (!cookie) throw new Error("Authentication session cookie was not issued");
-          appendFileSync(process.env.GITHUB_ENV, "AUTH_COOKIE=" + cookie + "\\n");
+          appendFileSync(process.env.GITHUB_ENV, "AUTH_COOKIE=" + cookie + "\n");
           const render = await fetch(base + "/api/render", {
             method: "POST",
             headers: { "content-type": "application/json", origin: base, cookie },

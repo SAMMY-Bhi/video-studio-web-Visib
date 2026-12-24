@@ -29,6 +29,11 @@ services:
       retries: 3
 
   worker:
+    depends_on:
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
     build:
       context: ./worker
       dockerfile: Dockerfile
@@ -96,7 +101,7 @@ services:
     ports:
       - "9001:9001"
     healthcheck:
-      test: ["CMD", "mc", "ready", "local"]
+      test: ["CMD-SHELL", "MC_HOST_local=http://${MINIO_ROOT_USER}:${MINIO_ROOT_PASSWORD}@127.0.0.1:9000 mc ready local"]
       interval: 10s
       timeout: 5s
       retries: 10

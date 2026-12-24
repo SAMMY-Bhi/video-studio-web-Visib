@@ -2,7 +2,7 @@ import {NextResponse} from "next/server";
 import {z} from "zod";
 import {getCurrentUser,isSameOrigin} from "@/lib/auth";
 import {getProject} from "@/lib/projectStore";
-import {claimResource} from "@/lib/resourceOwnership";
+import {claimResource,ownsResource} from "@/lib/resourceOwnership";
 const RequestSchema=z.object({projectId:z.string().uuid().optional(),project:z.record(z.unknown()),testFixture:z.boolean().optional()});
 export const runtime="nodejs";
 export async function POST(request:Request){

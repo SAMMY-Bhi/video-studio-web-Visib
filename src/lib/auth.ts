@@ -29,13 +29,13 @@ export function attachSession(response:NextResponse,userId:string){response.cook
 export function clearSession(response:NextResponse){response.cookies.set(COOKIE,"",{httpOnly:true,secure:process.env.NODE_ENV==="production",sameSite:"lax",path:"/",maxAge:0});return response}
 export function isSameOrigin(request:Request){const origin=request.headers.get("origin");if(!origin)return false;const host=request.headers.get("x-forwarded-host")||request.headers.get("host");const proto=(request.headers.get("x-forwarded-proto")||new URL(request.url).protocol.replace(":","")).split(",")[0].trim();if(!host)return origin===new URL(request.url).origin;return origin===proto+"://"+host.split(",")[0].trim()}
 export async function registerUser(emailInput:string,password:string):Promise<PublicUser>{
- const email=emailInput.trim().toLowerCase();if(email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw new Error("Enter a valid email address");
+ secret();const email=emailInput.trim().toLowerCase();if(email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw new Error("Enter a valid email address");
  if(password.length<12||password.length>128)throw new Error("Password must be 12–128 characters long");
  const salt=randomBytes(16),derived=await scrypt(password,salt,64) as Buffer;
  return mutateUsers(users=>{if(users.some(u=>u.email===email))throw new Error("An account with this email already exists");const user:User={id:randomBytes(16).toString("hex"),email,passwordHash:salt.toString("hex")+":"+derived.toString("hex"),createdAt:new Date().toISOString()};users.push(user);return publicUser(user)});
 }
 export async function authenticateUser(emailInput:string,password:string):Promise<PublicUser|null>{
- const email=emailInput.trim().toLowerCase(),user=(await readUsers()).find(u=>u.email===email);if(!user)return null;
+ secret();const email=emailInput.trim().toLowerCase(),user=(await readUsers()).find(u=>u.email===email);if(!user)return null;
  const [saltHex,hashHex]=user.passwordHash.split(":");if(!saltHex||!hashHex)return null;
  const actual=await scrypt(password,Buffer.from(saltHex,"hex"),64) as Buffer,expected=Buffer.from(hashHex,"hex");
  return actual.length===expected.length&&timingSafeEqual(actual,expected)?publicUser(user):null;

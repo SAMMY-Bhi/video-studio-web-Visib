@@ -80,7 +80,7 @@ Configure the web app with the same `RENDER_WORKER_TOKEN` and `RENDER_WORKER_URL
 - Scene text is burned as a single static caption per scene; animated subtitles, word-level karaoke and caption layout editing are not implemented.
 - Transition support is currently hard cut or short fade-in/fade-out; advanced crossfades, motion transitions, keyframes, overlays and color grading controls remain future work.
 - The uploaded soundtrack is mixed as one music/voiceover bed; multi-track audio editing, fades, ducking and waveform trimming are not implemented.
-- Render jobs and the queue are held in memory and reset when the worker restarts. Outputs/audio are stored on local disk. Use a durable queue and object storage for multi-instance production.
+- Render jobs are persisted in Redis through BullMQ and outputs/audio are copied to S3-compatible object storage when configured. PostgreSQL persists account/project/resource ownership metadata.
 - PostgreSQL is used for account, project and resource ownership persistence when DATABASE_URL is configured. Local JSON remains as a backwards-compatible development fallback.
 - Redis and MinIO are included in Docker Compose as durable queue and S3-compatible storage infrastructure; render queue and object-storage runtime integration must be completed before relying on them for production.
 - Email verification, password reset/recovery, MFA and external identity providers are not implemented. The login limiter is in-memory and not distributed.

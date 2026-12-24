@@ -13,6 +13,7 @@ RUN apt-get update \
 
 WORKDIR /app
 COPY --chown=node:node package.json server.mjs ./
+RUN npm install --omit=dev --no-audit --no-fund
 USER node
 
 EXPOSE 8787

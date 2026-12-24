@@ -10,9 +10,16 @@ services:
     environment:
       NODE_ENV: production
       RENDER_WORKER_URL: http://worker:8787
+      DATABASE_URL: ${DATABASE_URL:-postgresql://scriptcut:change-this-db-password@postgres:5432/scriptcut}
     volumes:
       - project-data:/app/data
     depends_on:
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
       worker:
         condition: service_healthy
     healthcheck:
@@ -22,6 +29,11 @@ services:
       retries: 3
 
   worker:
+    depends_on:
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
     build:
       context: ./worker
       dockerfile: Dockerfile
@@ -32,6 +44,13 @@ services:
       PORT: 8787
       FFMPEG_PATH: /usr/bin/ffmpeg
       RENDER_OUTPUT_DIR: /app/render-output
+      REDIS_URL: ${REDIS_URL:-redis://:change-this-redis-password@redis:6379}
+      S3_ENDPOINT: ${S3_ENDPOINT:-http://minio:9000}
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_BUCKET: ${S3_BUCKET:-scriptcut-media}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-scriptcut-minio}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-change-this-minio-password}
+      S3_FORCE_PATH_STYLE: ${S3_FORCE_PATH_STYLE:-true}
       ENABLE_TEST_FIXTURES: ${ENABLE_TEST_FIXTURES:-false}
     volumes:
       - render-data:/app/render-output
@@ -43,6 +62,53 @@ services:
       timeout: 5s
       retries: 3
 
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: scriptcut
+      POSTGRES_USER: scriptcut
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-this-db-password}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U scriptcut -d scriptcut"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD:-change-this-redis-password}"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:-change-this-redis-password}", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  minio:
+    image: docker.io/pgsty/silo:RELEASE.2026-12-16T00-00-00Z
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY_ID:-scriptcut-minio}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_ACCESS_KEY:-change-this-minio-password}
+    volumes:
+      - object-data:/data
+    ports:
+      - "9001:9001"
+    healthcheck:
+      test: ["CMD", "silo", "healthcheck", "ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
 volumes:
   project-data:
   render-data:
+  postgres-data:
+  redis-data:
+  object-data:

@@ -19,7 +19,10 @@ Set a unique `AUTH_SECRET` of at least 32 random bytes in `.env.local`, then ope
 | Variable | Purpose |
 |---|---|
 | AUTH_SECRET | Required 32+ byte secret for signed sessions |
-| USERS_DIR | Optional local account store path (default `data/users`) |
+| USERS_DIR | Optional local account store path when PostgreSQL is disabled |
+| DATABASE_URL | PostgreSQL connection string; enables durable accounts, projects and resource ownership |
+| DATABASE_SSL | Set true when the managed PostgreSQL provider requires TLS |
+| DB_POOL_MAX | Maximum PostgreSQL connection pool size |
 | PEXELS_API_KEY | Optional server-side Pexels video search key |
 | PIXABAY_API_KEY | Optional server-side Pixabay video search key |
 | MEDIA_REQUEST_TIMEOUT_MS | Provider request timeout |
@@ -77,10 +80,9 @@ Configure the web app with the same `RENDER_WORKER_TOKEN` and `RENDER_WORKER_URL
 - Scene text is burned as a single static caption per scene; animated subtitles, word-level karaoke and caption layout editing are not implemented.
 - Transition support is currently hard cut or short fade-in/fade-out; advanced crossfades, motion transitions, keyframes, overlays and color grading controls remain future work.
 - The uploaded soundtrack is mixed as one music/voiceover bed; multi-track audio editing, fades, ducking and waveform trimming are not implemented.
-- Render jobs and the queue are held in memory and reset when the worker restarts. Outputs/audio are stored on local disk. Use a durable queue and object storage for multi-instance production.
-- Account and project/resource metadata use local JSON files with atomic writes. This is single-host only; migrate to a transactional database and shared rate limiting before horizontal scaling.
+- Render jobs are persisted in Redis through BullMQ and outputs/audio are copied to S3-compatible object storage when configured. PostgreSQL persists account/project/resource ownership metadata.
+- PostgreSQL is used for account, project and resource ownership persistence when DATABASE_URL is configured. Local JSON remains as a backwards-compatible development fallback.
 - Email verification, password reset/recovery, MFA and external identity providers are not implemented. The login limiter is in-memory and not distributed.
-- Render job metadata remains in worker memory and resets on worker restart; durable queue/job storage and object storage are still required for production.
 - Existing pre-auth project files have no owner and need an explicit, backed-up migration before they can be used by accounts.
 - Review [Security notes](docs/SECURITY.md) before any public deployment.
 - Never expose provider API keys or the render-worker token to browser code.
@@ -108,7 +110,7 @@ docker compose up --build -d
 docker compose ps
 ```
 
-Open http://localhost:3000. The web application is published on port 3000; the FFmpeg worker stays on the private Compose network. Project JSON and render output are stored in named Docker volumes. To inspect service logs, run `docker compose logs -f app worker`. To stop services, run `docker compose down`; use `docker compose down -v` only when you intentionally want to delete the persisted project and render volumes.
+Open http://localhost:3000. The web application is published on port 3000; the FFmpeg worker, PostgreSQL and Redis services stay on the private Compose network. PostgreSQL, Redis, Silo objects, project fallback data and render output use named Docker volumes. The Silo console is published on port 9001 for local administration only. To inspect service logs, run `docker compose logs -f app worker`. To stop services, run `docker compose down`; use `docker compose down -v` only when you intentionally want to delete the persisted project and render volumes.
 
 The worker container installs FFmpeg. For a manual non-Docker worker setup, install FFmpeg on the host and follow `worker/README.md`.
 

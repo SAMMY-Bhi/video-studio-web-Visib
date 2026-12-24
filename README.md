@@ -82,9 +82,7 @@ Configure the web app with the same `RENDER_WORKER_TOKEN` and `RENDER_WORKER_URL
 - The uploaded soundtrack is mixed as one music/voiceover bed; multi-track audio editing, fades, ducking and waveform trimming are not implemented.
 - Render jobs are persisted in Redis through BullMQ and outputs/audio are copied to S3-compatible object storage when configured. PostgreSQL persists account/project/resource ownership metadata.
 - PostgreSQL is used for account, project and resource ownership persistence when DATABASE_URL is configured. Local JSON remains as a backwards-compatible development fallback.
-- Redis and MinIO are included in Docker Compose as durable queue and S3-compatible storage infrastructure; render queue and object-storage runtime integration must be completed before relying on them for production.
 - Email verification, password reset/recovery, MFA and external identity providers are not implemented. The login limiter is in-memory and not distributed.
-- Render job metadata remains in worker memory and resets on worker restart; durable queue/job storage and object storage are still required for production.
 - Existing pre-auth project files have no owner and need an explicit, backed-up migration before they can be used by accounts.
 - Review [Security notes](docs/SECURITY.md) before any public deployment.
 - Never expose provider API keys or the render-worker token to browser code.
@@ -112,7 +110,7 @@ docker compose up --build -d
 docker compose ps
 ```
 
-Open http://localhost:3000. The web application is published on port 3000; the FFmpeg worker and PostgreSQL/Redis services stay on the private Compose network. PostgreSQL, Redis, MinIO objects, project fallback data and render output use named Docker volumes. The MinIO console is published on port 9001 for local administration only. To inspect service logs, run `docker compose logs -f app worker`. To stop services, run `docker compose down`; use `docker compose down -v` only when you intentionally want to delete the persisted project and render volumes.
+Open http://localhost:3000. The web application is published on port 3000; the FFmpeg worker, PostgreSQL and Redis services stay on the private Compose network. PostgreSQL, Redis, MinIO objects, project fallback data and render output use named Docker volumes. The MinIO console is published on port 9001 for local administration only. To inspect service logs, run `docker compose logs -f app worker`. To stop services, run `docker compose down`; use `docker compose down -v` only when you intentionally want to delete the persisted project and render volumes.
 
 The worker container installs FFmpeg. For a manual non-Docker worker setup, install FFmpeg on the host and follow `worker/README.md`.
 
